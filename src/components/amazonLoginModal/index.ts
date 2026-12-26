@@ -44,7 +44,7 @@ export default class AmazonLoginModal {
   private region: AmazonAccount;
   private browser: CdpBrowser | undefined;
 
-  constructor(private profileDir: string) {
+  constructor() {
     this.region = currentAmazonRegion();
   }
 
@@ -80,7 +80,7 @@ export default class AmazonLoginModal {
       ee.emit('startLogin');
       ee.on('syncCancelRequested', handleCancel);
 
-      CdpBrowser.launch({ userDataDir: this.profileDir })
+      CdpBrowser.launch()
         .then(async (browser) => {
           if (settled) {
             browser.close();

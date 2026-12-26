@@ -1,3 +1,4 @@
+import { rm } from 'fs/promises';
 import { addIcon, FileSystemAdapter, Notice, Plugin } from 'obsidian';
 import path from 'path';
 import { get } from 'svelte/store';
@@ -38,8 +39,9 @@ export default class KindlePlugin extends Plugin {
     const syncManager = new SyncManager(this.fileManager);
 
     await initializeStores(this, this.fileManager);
+    void this.removeLegacyBrowserProfile();
 
-    this.syncAmazon = new SyncAmazon(syncManager, this.browserProfileDir());
+    this.syncAmazon = new SyncAmazon(syncManager);
     this.syncClippings = new SyncClippings(syncManager);
 
     this.ribbonIconEl = this.addRibbonIcon('kindle', 'Sync your Kindle highlights', () => {
@@ -186,20 +188,22 @@ export default class KindlePlugin extends Plugin {
     await this.syncAmazon.startSync();
   }
 
-  /**
-   * A persistent, plugin-owned directory for the real browser process
-   * used to sign in to Amazon (see ~/components/amazonLoginModal) - its
-   * `--user-data-dir`. Kept outside the vault's own file tree (inside
-   * the plugin's own folder in .obsidian/plugins/), matching where the
-   * old `persist:kindle-highlights` Electron session partition's data
-   * already lived conceptually. Persisting it means a signed-in browser
-   * session can often be reused across separate "Connect to Amazon"
-   * clicks without re-entering credentials each time.
-   */
-  private browserProfileDir(): string {
+  /** Versions up to 2.4.0-beta.3 kept a persistent browser profile in the plugin folder. */
+  private async removeLegacyBrowserProfile(): Promise<void> {
     const adapter = this.app.vault.adapter;
-    const basePath = adapter instanceof FileSystemAdapter ? adapter.getBasePath() : '';
-    return path.join(basePath, this.manifest.dir ?? '', 'amazon-browser-profile');
+    if (!(adapter instanceof FileSystemAdapter) || !this.manifest.dir) {
+      return;
+    }
+    const profileDir = path.join(
+      adapter.getBasePath(),
+      this.manifest.dir,
+      'amazon-browser-profile'
+    );
+    try {
+      await rm(profileDir, { recursive: true, force: true });
+    } catch (error) {
+      console.error('Kindle: failed to delete the old browser profile', error);
+    }
   }
 
   private async syncSingleBook(): Promise<void> {

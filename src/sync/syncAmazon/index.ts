@@ -10,7 +10,7 @@ import type { SyncManager } from '~/sync';
 import { syncCancellation } from '~/sync/syncCancellation';
 
 export default class SyncAmazon {
-  constructor(private syncManager: SyncManager, private browserProfileDir: string) {}
+  constructor(private syncManager: SyncManager) {}
 
   /**
    * Opens a real, separate browser for the user to sign in to Amazon in
@@ -21,7 +21,7 @@ export default class SyncAmazon {
    * login prompt popping up mid-sync.
    */
   public async connect(): Promise<boolean> {
-    const modal = new AmazonLoginModal(this.browserProfileDir);
+    const modal = new AmazonLoginModal();
     return modal.doLogin();
   }
 
